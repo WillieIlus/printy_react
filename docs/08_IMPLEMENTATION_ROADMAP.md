@@ -128,6 +128,26 @@ Each gate is restated in `README.md` ("Production readiness") and in the parity 
 
 ---
 
+## 4b. Status at this commit (measured, not projected)
+
+| Slice | Status | Evidence |
+| --- | --- | --- |
+| S0 Workspace, tooling, schema, migrations | done | `yarn typecheck`, `yarn db:migrate`, `yarn seed` |
+| S1 Auth, sessions, CSRF, rate limits, verification | done | `apps/api/test/auth.test.ts` (7 tests) |
+| S2 Request capture + manager pricing + versioned quote | done | `journey.test.ts`, `workflow.test.ts` |
+| S3 Accept + terms snapshot + payment verification (simulator) | done (live adapter unverified, gate G3) | `payments.test.ts` (6), `journey.test.ts` |
+| S4 Artwork upload/review + private storage | done | `journey.test.ts`, `authz.test.ts` |
+| S5 Assignment + production + QA + dispatch + handover receipt | done | `journey.test.ts`, `workflow.test.ts` |
+| S6 Payout release + ops console + audit | done | `journey.test.ts`, `payments.test.ts`, `ops.tsx` |
+| S7 Hardening: benchmarks, backup/restore drill, docs update | done locally | `docs/07 §6`, `docs/10 §5`, backup drill |
+| Web client for all four roles | done (typechecked, built, unit-tested; no browser E2E) | `apps/web/src`, `apps/web/test` |
+| PostgreSQL port, live M-Pesa, malware scanning, metrics | **not started** — all gated | §4 gates G2, G3, G5, G9 |
+
+The vertical slice is complete and green. What is *not* done is everything that requires
+external accounts or infrastructure; those are named as gates rather than faked.
+
+---
+
 ## 5. Completion criteria for this assignment
 
 - Ten documents written, internally consistent, each claim labelled and cited.

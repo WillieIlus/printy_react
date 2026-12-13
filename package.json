@@ -1,0 +1,32 @@
+{
+  "name": "printy",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "yarn@1.22.22",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "yarn workspace @printy/api dev",
+    "dev:web": "yarn workspace @printy/web dev",
+    "build": "yarn workspace @printy/web build",
+    "typecheck": "yarn workspaces run typecheck",
+    "test": "yarn workspaces run test",
+    "db:migrate": "yarn workspace @printy/api db:migrate",
+    "db:reset": "yarn workspace @printy/api db:reset",
+    "seed": "yarn workspace @printy/api seed",
+    "bench:journey": "yarn workspace @printy/api bench:journey",
+    "bench:reads": "yarn workspace @printy/api bench:reads",
+    "ci": "yarn install --frozen-lockfile && yarn typecheck && yarn test && yarn build",
+    "backup": "bash scripts/backup.sh",
+    "restore": "bash scripts/restore.sh"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

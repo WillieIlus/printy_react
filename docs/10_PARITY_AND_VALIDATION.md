@@ -125,3 +125,126 @@ Every failure path identified in `01` §4.2 and `05` §5 has a planned negative 
 Appended after implementation: per-capability status, test file + test name, command, result,
 and the measured performance comparison. Anything not run is `unverified`, with the blocker
 named.
+
+---
+
+## 5. Implementation status (final, measured)
+
+The table in §1 was written before any application code and its "Implementation" column
+named intended paths. This section records what actually exists, where, and the test that
+exercises it. A capability is `implemented` only where a named, passing test exercises the
+happy path **and** the failure path; `partial` means the main path works but a listed branch
+does not; `unverified` means built but not provable here.
+
+**Test inventory at this commit** (commands in §5.3): 89 tests, all passing —
+44 domain (vitest), 37 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
+
+| Cap ID | Actual implementation | Exercising test(s) | Status |
+| --- | --- | --- | --- |
+| CUS-01 Register / verify / sign-in / reset | `apps/api/src/routes/auth.ts`, `auth/password.ts`, `auth/sessions.ts` | `auth.test.ts` (registration→verification gate, duplicate, uniform credential failure, cookie flags, CSRF, sign-out revocation, rate limit) | implemented |
+| CUS-02 Public estimate | `routes/public.ts` `POST /api/public/estimate`, `domain/pricing.ts` `estimateRange` | `public.tsx` UI + journey test (catalogue/estimate path); range-not-price behaviour is a domain test in `pricing.test.ts` | implemented |
+| CUS-03 Request capture | `routes/customer.ts` `POST /api/customer/requests` | `journey.test.ts`, `workflow.test.ts` (idempotent replay) | implemented |
+| CUS-04 Manager choice / assignment | same route (`managerId` optional, least-loaded fallback) | `journey.test.ts` (explicit), `authz.test.ts` (non-verified manager refused) | implemented |
+| CUS-05 Versioned quote | `services/quotes.ts` `sendQuote`, `quotes.ts` routes, `quote_lines`, `quote_financials` | `workflow.test.ts` (v2 supersedes v1; v1 refusal), `journey.test.ts` | implemented |
+| CUS-06 Negotiation | `POST /customer/quotes/:id/ask-change`, `POST/GET /api/messages` | `customer.tsx` flow; message authorisation in `authz.test.ts` (cross-tenant 404) | partial — no threaded read receipts or attachments |
+| CUS-07 Accept / decline / expire / stale guard | `services/quotes.ts` `acceptQuote`, `assertQuoteAcceptable`, `expireQuotes` | `workflow.test.ts` (stale version, expired quote), `authz.test.ts` (foreign quote 404), `journey.test.ts` | implemented |
+| CUS-08 M-Pesa STK | `payments/provider.ts` (simulator + fail-closed Daraja adapter), `payments/service.ts` `startPayment` | `payments.test.ts` (disabled mode 503, phone validation), `journey.test.ts` | simulator implemented; **live adapter unverified** (no credentials, gate G3) |
+| CUS-09 Truthful payment state | `payments/service.ts` `applyProviderEvidence`, `resolveNeedsReview` | `payments.test.ts` (wrong amount → needs_review + audited ops decision; duplicate replay; forged signature 403; expired attempt sweep) | implemented |
+| CUS-10 Artwork upload / review | `files/storage.ts`, `services/artwork.ts`, multipart routes | `journey.test.ts` (upload, magic-byte rejection 415, approval unlocks production), `authz.test.ts` (printer cannot download unapproved) | implemented |
+| CUS-11 Tracking + next action | `domain/workflow.ts` `allowedActions`/`nextAction`, `presentOrder` | `journey.test.ts` (stage and `allowed_actions` per step), `ui.test.tsx` (labels) | implemented |
+| CUS-12 Handover confirmation | `domain/handover.ts`, `services/orders.ts` (hash + 5-attempt lock) | `journey.test.ts` (wrong code 409 then correct code delivers) | implemented |
+| CUS-13 Messaging | `routes/customer.ts` `/api/messages` (request- and order-scoped) | `authz.test.ts` (cross-tenant read denied) | implemented (text only) |
+| CUS-14 Notifications | `services/notifications.ts`, `notifications/render.ts`, `workers/outbox.ts` | `journey.test.ts` (rows created); `auth.test.ts` (verification and reset mail queued) | partial — no external mail transport (console/file transport only) |
+| CUS-15 History + reorder | `POST /customer/orders/:id/reorder`, `orderDetail.events` | `journey.test.ts` (event trail), reorder covered by `customer.tsx` call path only | partial — reorder untested end-to-end |
+| CUS-16 OTP client portal | not built | — | deferred (see §3) |
+| CUS-17/18 Guest drafts, briefs | not built | — | deferred |
+| MGR-01 Onboarding + verification | `routes/ops.ts` `POST /ops/verifications/:userId`, `manager_profiles` | `authz.test.ts` (unverified manager cannot quote), `journey.test.ts` (verified manager quotes) | implemented |
+| MGR-02 Origin client ownership | `users.origin_manager_id`, contact visibility in `presentOrder` | `authz.test.ts` (`customer_first_name` only pre-payment), `journey.test.ts` | implemented |
+| MGR-03 Quote builder from rate card | `services/quotes.ts` `eligiblePrinters`, `previewQuote` | `workflow.test.ts` (preview + send), `journey.test.ts` (min-markup rejection) | implemented |
+| MGR-04 Markup caps + fee preview | `domain/money.ts` `computeSplit`, `domain/fee_policy` | `money.test.ts` (tiers, balance invariant, minimum markup), `journey.test.ts` (DB trigger) | implemented |
+| MGR-05 Shop assignment | `services/assignments.ts` `offerAssignment` | `journey.test.ts`, `workflow.test.ts` (single live assignment, expiry sweep), `authz.test.ts` (unverified printer refused) | implemented |
+| MGR-06 Artwork / proof review | `services/artwork.ts` `reviewArtwork` | `journey.test.ts` (approve → production unlocked) | implemented |
+| MGR-07 Progress + dispatch | `services/orders.ts` `applyOrderAction` | `workflow.test.ts` (illegal transition, stale revision, race → one winner, idempotent retry) | implemented |
+| MGR-08 Earnings | `GET /manager/earnings` | `manager.tsx`; money movement covered by payout tests | partial — no statement export |
+| MGR-09/10/12 Market rates, directory, offline claim | not built | — | removed/deferred as decided |
+| MGR-11 Client privacy before payment | `domain/projection.ts` `presentOrder`, `stripForbidden` | `authz.test.ts` (inbox shows first name only; no shop name to manager) | implemented |
+| PRT-01 Onboarding + rate card + live | `routes/printer.ts` profile, `PUT /printer/rate-card`, `POST /printer/go-live` | `authz.test.ts` (go-live refused before verification), `printer.tsx` flow | implemented |
+| PRT-02 Scoped assignments | `domain/projection.ts` (printer projection), route-level ownership checks | `authz.test.ts` (no customer name/phone to printer) | implemented |
+| PRT-03 Accept / decline offer | `services/assignments.ts` `respondToOffer` | `journey.test.ts`, `workflow.test.ts` (expired offer 409) | implemented |
+| PRT-04 Stage advance | `domain/workflow.ts` transitions via `POST /printer/orders/:id/actions` | `workflow.test.ts`, `journey.test.ts` | implemented; **no undo** (deliberate: audit trail over reversibility, ops resolves disputes) |
+| PRT-05 Artwork access | `services/artwork.ts` `artworkForDownload` | `authz.test.ts` (unapproved/foreign file denied) | implemented |
+| PRT-06 Dispatch + handover | `applyOrderAction('dispatch')` | `journey.test.ts` | implemented |
+| PRT-07 Payout visibility | `GET /printer/payouts`, `services/payouts.ts` | `OPS` payout tests cover release/mark-paid; printer list read in `printer.tsx` | implemented (visibility) |
+| PRT-08 Inventory, PRT-10 sub-shop | not built | — | deferred/removed as decided |
+| ADM-01 Account / role management | `GET/POST /ops/users`, `/ops/users/:id/role` (audited, self-change blocked) | `ops.tsx`; audit assertion in `payments.test.ts` (`payment.review.verify`) | implemented |
+| ADM-02 Platform fee policy | `GET/POST /ops/policies`, `fee_policies` table | policy validation in route; split maths in `money.test.ts` | implemented |
+| ADM-03 Verification queue | `GET /ops/verifications` | `ops.tsx` | implemented |
+| ADM-04 Payments review | `GET /ops/payments`, `POST /ops/payments/:id/resolve` | `payments.test.ts` | implemented |
+| ADM-05 Payout release + mark paid | `POST /ops/orders/:id/payouts/release`, `/ops/payouts/:id/paid`, `/fail` | `journey.test.ts` (release gate, idempotent re-release, mark paid) | implemented |
+| ADM-06 Disputes | `POST /ops/disputes/:id/resolve`, order `raise_dispute` | `workflow.test.ts` (dispute blocks payout release) | partial — no SLA timer |
+| ADM-08 Refunds | not built | — | deferred; documented consequence in §3 |
+| PLT-01 Modular monolith | one Fastify app, service modules, no queue/cache | `journey.test.ts` | implemented |
+| PLT-02 One transactional datastore | SQLite (`node:sqlite`) + migrations + triggers | `workflow.test.ts` (balance trigger, immutability, unique live assignment) | implemented; PostgreSQL is gate G2 |
+| PLT-03 Durable async only where needed | notification outbox + 60 s sweeps | `payments.test.ts` (attempt expiry sweep), `workflow.test.ts` (offer expiry sweep) | implemented |
+| PLT-04 Audit | `audit_log` + `recordAudit` | `payments.test.ts`, `ops.tsx` | implemented |
+| PLT-05 Backup / restore | `scripts/backup.mjs`, `scripts/restore.sh` | drill executed (see §5.4); checksum verified | implemented locally; **no scheduled backup** (gate G6) |
+| PLT-14 Malware scanning | `files/storage.ts` scan seam returns `unscanned` | rejection by magic bytes covered; scanning not | unverified (gate G5) |
+| PLT-15 Observability | Fastify structured logs, request ids, `/api/health`, `/api/ready` | smoke-checked | partial (no metrics/tracing) |
+
+### 5.1 Legacy failure paths → executed tests
+
+| Failure | Test that now covers it | Result |
+| --- | --- | --- |
+| Quote expired / superseded / stale version | `workflow.test.ts` "supersedes the older version…", "refuses an expired quote"; `journey.test.ts` (stale accept 409) | pass |
+| Concurrent accept / double advance | `workflow.test.ts` "lets exactly one of two simultaneous dispatches win" (200 + 409) | pass |
+| Duplicate provider callback | `payments.test.ts` "treats a replayed callback … as a duplicate" | pass |
+| Out-of-order / wrong-amount callback | `payments.test.ts` "never marks an order paid on an amount mismatch" | pass |
+| Forged callback | `journey.test.ts` (403, code contains `signature`) | pass |
+| Production without approved artwork | `journey.test.ts` (offer before approval → 409), `workflow.test.ts` | pass |
+| Cross-role / cross-tenant access | `authz.test.ts` (12 cases) | pass |
+| Handover brute force + lock | `journey.test.ts` (wrong code, attempt counter); lockout at 5 in `orders.ts` (unit-covered in `handover.test.ts`) | pass |
+| Payout double release | `journey.test.ts` (`alreadyReleased: true`, same payout ids) | pass |
+| Upload masquerading as PDF | `journey.test.ts` (415 `file_content_mismatch`) | pass |
+| Rollback on failed action | DB triggers (`workflow.test.ts`) and reentrant `tx()`; no explicit partial-write test | **not tested** |
+| Outbox retry after failure | `workers/outbox.ts` backoff implemented; no test | **not tested** |
+
+### 5.2 Verification commands and results
+
+| Command | Result |
+| --- | --- |
+| `yarn typecheck` | pass — 4 workspaces (`contracts`, `domain`, `api`, `web`) |
+| `yarn test` | pass — 89 tests in 4 packages, 0 failures, ~14 s wall |
+| `yarn build` | pass — `dist/assets/index-*.js` 364.12 KB raw / 103.98 KB gzip; CSS 8.96 KB / 2.78 KB |
+| `yarn workspace @printy/api bench:journey` | 29.0 ms p50 / 31.8 ms p95, 242 statements, 12 timed runs |
+| `yarn workspace @printy/api bench:reads` | 0.38 ms p50 / 0.55 ms p95, 2 statements, 654 B payload, 300 reads |
+| `yarn db:migrate` + `yarn seed` | pass — 26 tables, demo accounts created |
+| `bash scripts/backup.sh /tmp/…` then `bash scripts/restore.sh …` | pass — sha256 verified, restore into a clean directory |
+| Live smoke test (API + Vite through one origin) | pass — `/`, `/api/health`, `/api/public/catalogue`, `/api/public/estimate` |
+
+### 5.3 Coverage honesty
+
+- No coverage percentage is claimed; neither package has an enforced threshold.
+- "Concurrency" is tested as concurrent in-process requests against one Node event loop.
+  `node:sqlite` is synchronous, so this proves the revision/compare-and-set guard, not
+  multi-process locking. A PostgreSQL/connection-pool concurrency test is a gate (G2) item.
+- Browser end-to-end automation (Playwright) was **not** run: no browser binaries in this
+  environment. The user-facing journeys are exercised at the HTTP layer and the web client is
+  typechecked, built and unit-tested; that is not the same as a browser E2E suite, and it is
+  recorded that way rather than described as done.
+- The M-Pesa live path cannot be exercised: no Daraja credentials, no registered shortcode.
+  The adapter fails closed and says so (gate G3).
+
+### 5.4 Backup drill (executed)
+
+```
+$ bash scripts/backup.sh /tmp/backup-1
+Backup written to /tmp/backup-1 (0 media file(s), sha256 0a0675c8d510…)
+$ PRINTY_DATA_DIR=/tmp/restore-target bash scripts/restore.sh /tmp/backup-1
+printy.db: OK
+Restored /tmp/backup-1 into /tmp/restore-target
+```
+
+Restore into an empty directory succeeded and the checksum verified. Restoring over a live
+database leaves the previous file as `printy.db.pre-restore.<timestamp>`. A timed
+restore drill against a production-sized dataset was not possible (no such dataset), so
+RPO/RTO remain design targets only.
