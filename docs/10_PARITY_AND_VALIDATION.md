@@ -136,8 +136,8 @@ exercises it. A capability is `implemented` only where a named, passing test exe
 happy path **and** the failure path; `partial` means the main path works but a listed branch
 does not; `unverified` means built but not provable here.
 
-**Test inventory at this commit** (commands in §5.3): 100 tests, all passing —
-44 domain (vitest), 48 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
+**Test inventory at this commit** (commands in §5.3): 102 tests, all passing —
+44 domain (vitest), 50 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
 
 | Cap ID | Actual implementation | Exercising test(s) | Status |
 | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ does not; `unverified` means built but not provable here.
 | Command | Result |
 | --- | --- |
 | `yarn typecheck` | pass — 4 workspaces (`contracts`, `domain`, `api`, `web`) |
-| `yarn test` | pass — 100 tests in 4 packages, 0 failures, ~15 s wall |
+| `yarn test` | pass — 102 tests in 4 packages, 0 failures, ~15 s wall |
 | `yarn build` | pass — `dist/assets/index-*.js` 364.10 KB raw / 103.99 KB gzip; CSS 8.96 KB / 2.78 KB |
 | `yarn workspace @printy/api bench:journey` | 29.0 ms p50 / 31.8 ms p95, 242 statements, 12 timed runs |
 | `yarn workspace @printy/api bench:reads` | 0.38 ms p50 / 0.55 ms p95, 2 statements, 654 B payload, 300 reads |

@@ -8,7 +8,7 @@ import { AppError, forbidden, unauthorized } from '../lib/errors.js';
 import { newId } from '../lib/ids.js';
 import { addHours, nowIso } from '../lib/time.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
-import { SESSION_COOKIE, createSession, revokeAllSessions, revokeSession } from '../auth/sessions.js';
+import { createSession, revokeAllSessions, revokeSession, sessionCookie } from '../auth/sessions.js';
 import { requireUser } from './helpers.js';
 import { recordEvent } from '../services/events.js';
 
@@ -211,7 +211,11 @@ export async function registerAuthRoutes(app: FastifyInstance, context: AppConte
     });
     reply.header(
       'set-cookie',
-      `${SESSION_COOKIE}=${session.token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${config.sessionTtlHours * 3600}${config.isProduction ? '; Secure' : ''}`,
+      sessionCookie(session.token, {
+        maxAgeSeconds: config.sessionTtlHours * 3600,
+        sameSite: config.cookieSameSite,
+        secure: config.cookieSecure,
+      }),
     );
     return reply.send({
       user: { id: user.id, role: user.role, full_name: user.full_name, email: user.email },
@@ -222,7 +226,10 @@ export async function registerAuthRoutes(app: FastifyInstance, context: AppConte
 
   app.post('/api/auth/sign-out', async (request, reply) => {
     if (request.auth) revokeSession(db, request.auth.sessionId);
-    reply.header('set-cookie', `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+    reply.header(
+      'set-cookie',
+      sessionCookie('', { maxAgeSeconds: 0, sameSite: config.cookieSameSite, secure: config.cookieSecure }),
+    );
     return reply.send({ signed_out: true });
   });
 

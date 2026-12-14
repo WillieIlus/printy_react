@@ -4,6 +4,28 @@ import { get, insert, run } from '../db/index.js';
 import { newId } from '../lib/ids.js';
 import { addHours, nowIso } from '../lib/time.js';
 
+/**
+ * The session cookie is `HttpOnly` and host-only. `SameSite` defaults to `Lax`, which is right
+ * for a normal top-level app; a deployment that embeds the client in someone else's frame needs
+ * `SameSite=None; Secure`, because a `Lax` cookie is not sent inside a cross-site frame.
+ */
+export function sessionCookie(
+  token: string,
+  options: { maxAgeSeconds: number; sameSite: 'lax' | 'strict' | 'none'; secure: boolean },
+): string {
+  const sameSite = options.sameSite.charAt(0).toUpperCase() + options.sameSite.slice(1);
+  const parts = [
+    `${SESSION_COOKIE}=${token}`,
+    'HttpOnly',
+    'Path=/',
+    `SameSite=${sameSite}`,
+    `Max-Age=${options.maxAgeSeconds}`,
+  ];
+  // A `None` cookie without `Secure` is rejected outright by browsers.
+  if (options.secure || options.sameSite === 'none') parts.push('Secure');
+  return parts.join('; ');
+}
+
 export const SESSION_COOKIE = 'printy_sid';
 export const CSRF_HEADER = 'x-csrf-token';
 

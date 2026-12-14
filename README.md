@@ -72,11 +72,13 @@ is how a single-host deployment serves it — use:
 
 ```bash
 yarn build
-FRAME_ANCESTORS='*' SERVE_WEB=1 yarn dev:api   # app at http://localhost:4000
+FRAME_ANCESTORS='*' COOKIE_SAMESITE=none SERVE_WEB=1 yarn dev:api   # app at http://localhost:4000
 ```
 
 `FRAME_ANCESTORS` decides which origins may frame the HTML document (`frame-ancestors`);
-it is empty — nobody — by default, so a hosted preview needs it set.
+it is empty — nobody — by default, so a hosted preview needs it set. `COOKIE_SAMESITE=none`
+goes with it: a `Lax` session cookie is not sent inside a cross-site frame, so signing in
+would not stick.
 
 **Demo accounts** — password `PrintyDemo2024!`
 
@@ -97,7 +99,7 @@ a delivery code → customer confirms receipt → operations releases and marks 
 
 ```bash
 yarn typecheck                       # 4 workspaces + scripts
-yarn test                            # 100 tests: 44 domain, 48 API, 6 web, 2 contracts
+yarn test                            # 102 tests: 44 domain, 50 API, 6 web, 2 contracts
 yarn build                           # production web bundle
 yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements

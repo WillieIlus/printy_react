@@ -40,6 +40,9 @@ export interface Config {
   readonly webDist: string;
   /** Sources allowed to frame the HTML document (`frame-ancestors`); empty means none. */
   readonly frameAncestors: readonly string[];
+  /** Session cookie policy. `none` is required when the app runs inside a third-party frame. */
+  readonly cookieSameSite: 'lax' | 'strict' | 'none';
+  readonly cookieSecure: boolean;
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
@@ -55,6 +58,17 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const requestedMode = (process.env.PAYMENTS_MODE ?? (isProduction ? 'disabled' : 'simulator')) as PaymentsMode;
   // Fail closed: the simulator can never run in production, whatever the env says.
   const paymentsMode: PaymentsMode = isProduction && requestedMode === 'simulator' ? 'disabled' : requestedMode;
+
+  const requestedSameSite = (overrides.cookieSameSite ?? process.env.COOKIE_SAMESITE ?? 'lax').toLowerCase();
+  if (requestedSameSite !== 'lax' && requestedSameSite !== 'strict' && requestedSameSite !== 'none') {
+    throw new Error(`COOKIE_SAMESITE must be lax, strict or none (got ${requestedSameSite})`);
+  }
+  const cookieSameSite = requestedSameSite;
+  // Browsers reject `SameSite=None` without `Secure`, so asking for `none` implies it.
+  const secureByDefault =
+    overrides.cookieSecure ??
+    (process.env.COOKIE_SECURE === undefined ? isProduction : bool(process.env.COOKIE_SECURE, false));
+  const cookieSecure = secureByDefault || cookieSameSite === 'none';
 
   const simulatorSecret = process.env.PAYMENTS_SIMULATOR_SECRET ?? 'dev-simulator-secret-not-for-production';
   if (isProduction && paymentsMode === 'simulator') {
@@ -84,6 +98,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     serveWeb: overrides.serveWeb ?? bool(process.env.SERVE_WEB, false),
     // `apps/api/src/env.ts` → `apps/web/dist`, independent of the process working directory.
     webDist: overrides.webDist ?? process.env.PRINTY_WEB_DIST ?? path.resolve(import.meta.dirname, '..', '..', 'web', 'dist'),
+    cookieSameSite,
+    cookieSecure,
     frameAncestors:
       overrides.frameAncestors ??
       (process.env.FRAME_ANCESTORS ?? '')

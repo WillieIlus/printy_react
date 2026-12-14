@@ -114,6 +114,39 @@ describe('role boundaries', () => {
   });
 });
 
+describe('session cookie policy', () => {
+  it('defaults to a Lax, host-only cookie', async () => {
+    const anonymous = new Client(h.app);
+    const response = await anonymous.post('/api/auth/sign-in', {
+      email: 'customer@printy.test',
+      password: 'PrintyDemo2024!',
+    });
+    expect(response.statusCode).toBe(200);
+    const cookie = String(response.headers['set-cookie']);
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).not.toContain('Secure');
+  });
+
+  it('can be widened for an app embedded in a third-party frame', async () => {
+    // A `Lax` cookie is not sent inside a cross-site frame, so an embedded deployment needs
+    // `None`, which browsers only accept together with `Secure`.
+    const framed = await makeHarness({ cookieSameSite: 'none' });
+    try {
+      const anonymous = new Client(framed.app);
+      const response = await anonymous.post('/api/auth/sign-in', {
+        email: 'customer@printy.test',
+        password: 'PrintyDemo2024!',
+      });
+      const cookie = String(response.headers['set-cookie']);
+      expect(cookie).toContain('SameSite=None');
+      expect(cookie).toContain('Secure');
+    } finally {
+      await framed.close();
+    }
+  }, 30_000);
+});
+
 describe('service surface', () => {
   it('answers the root with a descriptor, so a preview pointed at the API is not a 404', async () => {
     const anonymous = new Client(h.app);

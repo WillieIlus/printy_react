@@ -78,6 +78,9 @@ only two places with untrusted input.
 ### 4.1a Framing
 
 - JSON, assets and downloads are sent with `X-Frame-Options: DENY`; they are never framed.
+- The session cookie is `HttpOnly`, host-only and `SameSite=Lax` unless the deployment sets
+  `COOKIE_SAMESITE=none` for an embedded context (which implies `Secure`, since browsers
+  reject `None` without it).
 - The HTML document is governed by `Content-Security-Policy: frame-ancestors`, which is
   `'none'` unless the deployment lists ancestors in `FRAME_ANCESTORS` (a hosted preview
   needs `*`). The two mechanisms are kept apart deliberately: setting both would let the
