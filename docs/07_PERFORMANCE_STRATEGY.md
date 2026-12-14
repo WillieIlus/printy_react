@@ -196,7 +196,7 @@ nothing here is projected.
 | SQL statements per public quote read | 9.07 | **2** | 4.5× fewer |
 | Public quote payload | 568 bytes | **654 bytes** | 15% larger (adds version, status, `can_accept`, line items) |
 | Sign-in for 3 sessions (scrypt) | not measured separately | **173.6 ms p50** | — |
-| Initial JS, gzipped | not measured (no build attempt) | **103.98 KB** (364.12 KB raw) | within the 180 KB budget |
+| Initial JS, gzipped | not measured (no build attempt) | **103.99 KB** (364.10 KB raw) | within the 180 KB budget |
 | CSS, gzipped | not measured | **2.78 KB** | — |
 
 The web bundle is a single chunk: the app is small enough that per-role splitting would add

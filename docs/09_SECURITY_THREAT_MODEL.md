@@ -71,7 +71,9 @@ only two places with untrusted input.
 - Sign-out revokes the row. Password change and reset revoke all other sessions.
 - Email verification tokens: 32 bytes, hashed at rest, single use, 24h expiry.
 - Sign-in failures are rate-limited per IP **and** per account with exponential delay;
-  responses never reveal whether an email exists.
+  responses never reveal whether an email exists. The limit is on by default; it can be
+  switched off only outside production (`PRINTY_AUTH_RATE_LIMIT=off`) because the render
+  smoke signs in as four roles per run. Production ignores the switch.
 
 ### 4.2 Authorization
 

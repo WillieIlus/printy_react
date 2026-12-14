@@ -85,18 +85,26 @@ a delivery code → customer confirms receipt → operations releases and marks 
 ## Tests and checks
 
 ```bash
-yarn typecheck                       # 4 workspaces
+yarn typecheck                       # 4 workspaces + scripts
 yarn test                            # 92 tests: 44 domain, 40 API, 6 web, 2 contracts
 yarn build                           # production web bundle
 yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements
+yarn smoke:ui                        # render every page in jsdom against the running API
 ```
+
+`yarn smoke:ui` needs `yarn dev` running and seeded data, and it walks the demo request
+through quote and payment, so re-seed afterwards. Sign-in is rate-limited per account, so
+running it repeatedly means starting the API with `PRINTY_AUTH_RATE_LIMIT=off` (ignored in
+production). It catches pages that would blank out on real payloads — a render check, not a
+layout or browser test.
 
 What the suites prove, in short: the full request→payout journey over HTTP; cross-role and
 cross-tenant denial (404 for strangers, 403 for wrong roles); CSRF, session revocation, login
 rate limiting; forged and replayed payment callbacks; wrong-amount review; quote versioning
 and expiry; stale-revision conflicts; two simultaneous dispatches resolving to one winner;
 database invariants (balance, immutability, one live assignment); magic-byte upload rejection.
+`yarn smoke:ui` adds the client side: all 19 routes mount and render with live API data.
 
 What they do **not** prove: browser-level end-to-end behaviour (no browser binaries here), the
 live M-Pesa path, behaviour under multi-process contention, or malware scanning. Details and

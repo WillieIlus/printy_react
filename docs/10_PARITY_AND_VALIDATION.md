@@ -214,11 +214,12 @@ does not; `unverified` means built but not provable here.
 | --- | --- |
 | `yarn typecheck` | pass — 4 workspaces (`contracts`, `domain`, `api`, `web`) |
 | `yarn test` | pass — 92 tests in 4 packages, 0 failures, ~15 s wall |
-| `yarn build` | pass — `dist/assets/index-*.js` 364.12 KB raw / 103.98 KB gzip; CSS 8.96 KB / 2.78 KB |
+| `yarn build` | pass — `dist/assets/index-*.js` 364.10 KB raw / 103.99 KB gzip; CSS 8.96 KB / 2.78 KB |
 | `yarn workspace @printy/api bench:journey` | 29.0 ms p50 / 31.8 ms p95, 242 statements, 12 timed runs |
 | `yarn workspace @printy/api bench:reads` | 0.38 ms p50 / 0.55 ms p95, 2 statements, 654 B payload, 300 reads |
 | `yarn db:migrate` + `yarn seed` | pass — 26 tables, demo accounts created |
 | `bash scripts/backup.sh /tmp/…` then `bash scripts/restore.sh …` | pass — sha256 verified, restore into a clean directory |
+| `yarn smoke:ui` (jsdom render of every route, live API) | pass — 19 pages rendered, 0 console errors, ~2 s after the walk-through setup |
 | Live smoke test over real HTTP (API + Vite proxy, cookies + CSRF) | pass — sign-in for all four demo roles, then request → quote → accept → simulated payment → artwork upload/approval → offer → production → dispatch → delivery code → receipt → payout release → mark paid; customer view contains no shop identity |
 
 ### 5.3 Coverage honesty
@@ -228,9 +229,13 @@ does not; `unverified` means built but not provable here.
   `node:sqlite` is synchronous, so this proves the revision/compare-and-set guard, not
   multi-process locking. A PostgreSQL/connection-pool concurrency test is a gate (G2) item.
 - Browser end-to-end automation (Playwright) was **not** run: no browser binaries in this
-  environment. The user-facing journeys are exercised at the HTTP layer and the web client is
-  typechecked, built and unit-tested; that is not the same as a browser E2E suite, and it is
-  recorded that way rather than described as done.
+  environment. The user-facing journeys are exercised at the HTTP layer, every route is
+  mounted in jsdom against the live API (`yarn smoke:ui`), and the client is typechecked,
+  built and unit-tested. That is still not a browser E2E suite — no screenshots, no real
+  layout, no keyboard or focus checks — and it is recorded that way rather than described
+  as done. The render smoke did earn its keep: it caught a `<span>` nested inside an
+  `<option>` (invalid HTML the unit tests could not see) and confirmed the quote-preview
+  floor fix shows a sensible minimum markup.
 - The M-Pesa live path cannot be exercised: no Daraja credentials, no registered shortcode.
   The adapter fails closed and says so (gate G3).
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, dateTime, shortDate, type OrderView, type RequestSummary } from '../api.js';
+import { api, dateTime, formatKes, shortDate, type OrderView, type RequestSummary } from '../api.js';
 import { Button, Card, DataState, Empty, ErrorNote, Field, Money, Note, PageTitle, StageBadge, Timeline, useApi } from '../ui.js';
 
 interface EligiblePrinter {
@@ -170,7 +170,7 @@ export function ManagerRequestPage(): JSX.Element {
                         <select value={printerId} onChange={(event) => setPrinterId(event.target.value)}>
                           {printers.data?.map((printer) => (
                             <option key={printer.printerId} value={printer.printerId}>
-                              {printer.shopName} · cost <Money cents={printer.productionCostCents} /> · {printer.leadDays} days
+                              {printer.shopName} · cost {formatKes(printer.productionCostCents)} · {printer.leadDays} days
                             </option>
                           ))}
                         </select>

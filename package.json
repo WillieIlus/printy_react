@@ -15,7 +15,7 @@
     "dev:api": "yarn workspace @printy/api dev",
     "dev:web": "yarn workspace @printy/web dev",
     "build": "yarn workspace @printy/web build",
-    "typecheck": "yarn workspaces run typecheck",
+    "typecheck": "yarn workspaces run typecheck && tsc -p scripts/tsconfig.json",
     "test": "yarn workspaces run test",
     "db:migrate": "yarn workspace @printy/api db:migrate",
     "db:reset": "yarn workspace @printy/api db:reset",
@@ -24,9 +24,11 @@
     "bench:reads": "yarn workspace @printy/api bench:reads",
     "ci": "yarn install --frozen-lockfile && yarn typecheck && yarn test && yarn build",
     "backup": "bash scripts/backup.sh",
-    "restore": "bash scripts/restore.sh"
+    "restore": "bash scripts/restore.sh",
+    "smoke:ui": "tsx scripts/smoke-ui.tsx"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "tsx": "4.20.6"
   }
 }

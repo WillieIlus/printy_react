@@ -3,6 +3,16 @@ import { loadConfig } from './env.js';
 import { migrate, openDb } from './db/index.js';
 import { RateLimiter } from './auth/rate-limit.js';
 
+/**
+ * Sign-in throttling is on unless it is explicitly switched off outside production.
+ * The UI smoke script signs in as four roles per run, so it needs the switch locally;
+ * production ignores it entirely.
+ */
+function authRateLimitEnabled(): boolean {
+  if (process.env.NODE_ENV === 'production') return true;
+  return process.env.PRINTY_AUTH_RATE_LIMIT !== 'off';
+}
+
 async function main(): Promise<void> {
   const config = loadConfig();
   const db = openDb({ dbPath: config.dbPath });
@@ -13,7 +23,7 @@ async function main(): Promise<void> {
     db,
     config,
     provider,
-    limiter: new RateLimiter(),
+    limiter: new RateLimiter(Date.now, authRateLimitEnabled()),
   });
 
   const shutdown = async (signal: string) => {
