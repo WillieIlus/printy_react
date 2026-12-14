@@ -133,6 +133,22 @@ export async function buildApp(context: AppContext): Promise<FastifyInstance> {
       reply.status(413).send({ error: { code: 'payload_too_large', message: 'That request is too large' } });
       return;
     }
+    if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) {
+      // Fastify's own rejections (unsupported content type, malformed JSON, oversized body)
+      // are client errors: surface them as such instead of dressing them up as a server fault.
+      reply.status(statusCode).send({
+        error: {
+          code: 'request_rejected',
+          message:
+            statusCode === 415
+              ? 'That content type is not accepted here'
+              : statusCode === 400
+                ? 'That request could not be read'
+                : 'That request was rejected',
+        },
+      });
+      return;
+    }
     request.log.error({ err: error }, 'unhandled_error');
     reply.status(500).send({ error: { code: 'internal_error', message: 'Something went wrong on our side' } });
   });

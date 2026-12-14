@@ -114,6 +114,18 @@ describe('role boundaries', () => {
   });
 });
 
+describe('request handling', () => {
+  it('answers an unsupported content type with 415, not a server error', async () => {
+    const response = await fixture.customer.postRaw(`/api/customer/artwork?orderId=${fixture.orderId}`, Buffer.from('%PDF-1.4'), {
+      'content-type': 'text/plain',
+    });
+    // Fastify/multipart reports 406 for a non-multipart upload; either way it is a client
+    // error, never a 500.
+    expect([406, 415]).toContain(response.statusCode);
+    expect((response.json() as { error: { code: string } }).error.code).toBe('request_rejected');
+  });
+});
+
 describe('public surface', () => {
   it('rejects a tampered quote token', async () => {
     const requests = await fixture.customer.get(`/api/customer/requests/${fixture.requestId}`);

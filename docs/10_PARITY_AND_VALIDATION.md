@@ -136,8 +136,8 @@ exercises it. A capability is `implemented` only where a named, passing test exe
 happy path **and** the failure path; `partial` means the main path works but a listed branch
 does not; `unverified` means built but not provable here.
 
-**Test inventory at this commit** (commands in §5.3): 89 tests, all passing —
-44 domain (vitest), 37 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
+**Test inventory at this commit** (commands in §5.3): 92 tests, all passing —
+44 domain (vitest), 40 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
 
 | Cap ID | Actual implementation | Exercising test(s) | Status |
 | --- | --- | --- | --- |
@@ -213,13 +213,13 @@ does not; `unverified` means built but not provable here.
 | Command | Result |
 | --- | --- |
 | `yarn typecheck` | pass — 4 workspaces (`contracts`, `domain`, `api`, `web`) |
-| `yarn test` | pass — 89 tests in 4 packages, 0 failures, ~14 s wall |
+| `yarn test` | pass — 92 tests in 4 packages, 0 failures, ~15 s wall |
 | `yarn build` | pass — `dist/assets/index-*.js` 364.12 KB raw / 103.98 KB gzip; CSS 8.96 KB / 2.78 KB |
 | `yarn workspace @printy/api bench:journey` | 29.0 ms p50 / 31.8 ms p95, 242 statements, 12 timed runs |
 | `yarn workspace @printy/api bench:reads` | 0.38 ms p50 / 0.55 ms p95, 2 statements, 654 B payload, 300 reads |
 | `yarn db:migrate` + `yarn seed` | pass — 26 tables, demo accounts created |
 | `bash scripts/backup.sh /tmp/…` then `bash scripts/restore.sh …` | pass — sha256 verified, restore into a clean directory |
-| Live smoke test (API + Vite through one origin) | pass — `/`, `/api/health`, `/api/public/catalogue`, `/api/public/estimate` |
+| Live smoke test over real HTTP (API + Vite proxy, cookies + CSRF) | pass — sign-in for all four demo roles, then request → quote → accept → simulated payment → artwork upload/approval → offer → production → dispatch → delivery code → receipt → payout release → mark paid; customer view contains no shop identity |
 
 ### 5.3 Coverage honesty
 

@@ -101,6 +101,18 @@ export async function registerPrinterRoutes(app: FastifyInstance, context: AppCo
       })
       .parse(request.body ?? {});
 
+    // Kenyan retail prices are whole shillings and M-Pesa cannot carry cents, so a rate that
+    // is not a multiple of 100 would fail later at quote time. Reject it at the boundary.
+    const fractional = body.entries.find(
+      (entry) =>
+        entry.unitCostCents % 100 !== 0 || entry.minimumCents % 100 !== 0 || entry.setupCents % 100 !== 0,
+    );
+    if (fractional) {
+      throw new AppError(400, 'rate_not_whole_shillings', 'Rate card prices must be whole shillings', {
+        entries: `${fractional.productCode} / ${fractional.paperCode} has a price with cents`,
+      });
+    }
+
     const latest = get<{ version: number }>(db, 'SELECT MAX(version) AS version FROM rate_cards WHERE printer_id = ?', [user.id]);
     const version = (latest?.version ?? 0) + 1;
     const cardId = newId('rc');

@@ -146,6 +146,42 @@ describe('state machine and concurrency', () => {
   });
 });
 
+describe('quote preview', () => {
+  it('reports a usable minimum markup instead of echoing the production cost', async () => {
+    const open = await openQuote(h);
+    const quote = await open.manager.post(`/api/manager/requests/${open.requestId}/quote-preview`, {
+      printerId: open.printerId,
+      markupCents: 250_000,
+    });
+    expect(quote.statusCode).toBe(200);
+    const body = quote.json() as { productionCostCents: number; minimumMarkupCents: number; clientTotalCents: number };
+    expect(body.minimumMarkupCents).toBeGreaterThan(0);
+    expect(body.minimumMarkupCents).toBeLessThan(body.productionCostCents);
+    expect(250_000).toBeGreaterThanOrEqual(body.minimumMarkupCents);
+  });
+
+  it('refuses a rate card priced in fractions of a shilling', async () => {
+    const printer = await signInAs(h.app, 'printer@printy.test');
+    const response = await printer.put('/api/printer/rate-card', {
+      entries: [
+        {
+          productCode: 'flyers-a5',
+          paperCode: 'gloss',
+          gsm: 130,
+          sides: 2,
+          unitCostCents: 1250,
+          minimumCents: 250000,
+          setupCents: 80000,
+          leadDays: 4,
+        },
+      ],
+      publish: false,
+    });
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { error: { code: string } }).error.code).toBe('rate_not_whole_shillings');
+  });
+});
+
 describe('quote versioning', () => {
   it('supersedes the older version and refuses acceptance of it', async () => {
     const open = await openQuote(h);
