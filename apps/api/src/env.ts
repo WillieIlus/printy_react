@@ -35,6 +35,9 @@ export interface Config {
   readonly trustedProxies: readonly string[];
   readonly workerMode: 'inline' | 'process' | 'off';
   readonly seedDemo: boolean;
+  /** Serve the built web client from this process, so one origin holds the app and the API. */
+  readonly serveWeb: boolean;
+  readonly webDist: string;
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
@@ -76,6 +79,9 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     trustedProxies: (process.env.TRUSTED_PROXIES ?? '').split(',').map((s) => s.trim()).filter(Boolean),
     workerMode: (process.env.WORKER as Config['workerMode']) ?? 'inline',
     seedDemo: bool(process.env.SEED_DEMO, false),
+    serveWeb: overrides.serveWeb ?? bool(process.env.SERVE_WEB, false),
+    // `apps/api/src/env.ts` → `apps/web/dist`, independent of the process working directory.
+    webDist: overrides.webDist ?? process.env.PRINTY_WEB_DIST ?? path.resolve(import.meta.dirname, '..', '..', 'web', 'dist'),
     ...overrides,
   };
 }

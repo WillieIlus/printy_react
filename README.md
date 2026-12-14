@@ -67,6 +67,14 @@ yarn dev             # API on :4000, web on :5173 (Vite proxies /api)
 
 Open <http://localhost:5173>.
 
+To run everything on one port instead — the built client and `/api` on the same origin, which
+is how a single-host deployment serves it — use:
+
+```bash
+yarn build
+SERVE_WEB=1 yarn dev:api   # app at http://localhost:4000
+```
+
 **Demo accounts** — password `PrintyDemo2024!`
 
 | Role | Email |
@@ -86,12 +94,16 @@ a delivery code → customer confirms receipt → operations releases and marks 
 
 ```bash
 yarn typecheck                       # 4 workspaces + scripts
-yarn test                            # 94 tests: 44 domain, 42 API, 6 web, 2 contracts
+yarn test                            # 98 tests: 44 domain, 46 API, 6 web, 2 contracts
 yarn build                           # production web bundle
 yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements
 yarn smoke:ui                        # render every page in jsdom against the running API
+SERVE_WEB=1 yarn dev:api             # single-origin: the built app and /api on one port
 ```
+
+`SERVE_WEB=1` makes the API serve `apps/web/dist` itself (client-side routes fall back to the
+shell, `/api` stays JSON), which is how the app runs on a single port. Run `yarn build` first.
 
 `yarn smoke:ui` needs `yarn dev` running and seeded data, and it walks the demo request
 through quote and payment, so re-seed afterwards. Sign-in is rate-limited per account, so

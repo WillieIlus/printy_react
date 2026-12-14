@@ -1,6 +1,9 @@
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { ZodError } from 'zod';
 import { DomainError } from '@printy/domain';
 import type { Config } from './env.js';
@@ -153,24 +156,54 @@ export async function buildApp(context: AppContext): Promise<FastifyInstance> {
     reply.status(500).send({ error: { code: 'internal_error', message: 'Something went wrong on our side' } });
   });
 
+  // Single-origin mode: serve the built client from this process so one host holds both the
+  // app and the API (`SERVE_WEB=1`). The client already calls `/api` relatively, so cookies and
+  // CSRF work without any CORS exemption. Without a build, fall back to the descriptor below.
+  const indexFile = path.join(context.config.webDist, 'index.html');
+  const servingWeb = context.config.serveWeb && existsSync(indexFile);
+
   app.setNotFoundHandler((request, reply) => {
-    reply.status(404).send({ error: { code: 'not_found', message: `No route for ${request.method} ${request.url.split('?')[0]}` } });
+    const { pathname } = new URL(request.url, 'http://placeholder');
+    // Client-side routes (`/app/manager`, `/q/<token>`, …) must return the shell, not JSON.
+    if (servingWeb && !pathname.startsWith('/api') && (request.method === 'GET' || request.method === 'HEAD')) {
+      return reply.sendFile('index.html');
+    }
+    reply.status(404).send({ error: { code: 'not_found', message: `No route for ${request.method} ${pathname}` } });
   });
 
   const health = () => {
     const row = context.db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get() as { n: number };
     return { status: 'ok', migrations: row.n, payments: context.config.paymentsMode };
   };
+  if (servingWeb) {
+    await app.register(fastifyStatic, {
+      root: context.config.webDist,
+      // `/*` serves the hashed assets; anything missing falls through to the SPA shell below.
+      wildcard: true,
+      index: false,
+    });
+    app.get('/', async (_request, reply) => reply.sendFile('index.html'));
+    app.get('/api', async () => ({
+      service: 'printy-api',
+      status: 'ok',
+      payments: context.config.paymentsMode,
+      health: '/api/health',
+      ready: '/api/ready',
+    }));
+  }
+
   // The API's own port is previewed as often as the web client's, so answer the root with a
   // small service descriptor instead of a bare 404.
-  app.get('/', async () => ({
-    service: 'printy-api',
-    status: 'ok',
-    payments: context.config.paymentsMode,
-    web: context.config.webOrigin,
-    health: '/api/health',
-    ready: '/api/ready',
-  }));
+  if (!servingWeb) {
+    app.get('/', async () => ({
+      service: 'printy-api',
+      status: 'ok',
+      payments: context.config.paymentsMode,
+      web: context.config.webOrigin,
+      health: '/api/health',
+      ready: '/api/ready',
+    }));
+  }
 
   app.get('/api/health', async () => health());
   app.get('/api/ready', async (_request, reply) => {
