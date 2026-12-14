@@ -161,6 +161,17 @@ export async function buildApp(context: AppContext): Promise<FastifyInstance> {
     const row = context.db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get() as { n: number };
     return { status: 'ok', migrations: row.n, payments: context.config.paymentsMode };
   };
+  // The API's own port is previewed as often as the web client's, so answer the root with a
+  // small service descriptor instead of a bare 404.
+  app.get('/', async () => ({
+    service: 'printy-api',
+    status: 'ok',
+    payments: context.config.paymentsMode,
+    web: context.config.webOrigin,
+    health: '/api/health',
+    ready: '/api/ready',
+  }));
+
   app.get('/api/health', async () => health());
   app.get('/api/ready', async (_request, reply) => {
     try {

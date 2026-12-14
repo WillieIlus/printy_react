@@ -114,6 +114,25 @@ describe('role boundaries', () => {
   });
 });
 
+describe('service surface', () => {
+  it('answers the root with a descriptor, so a preview pointed at the API is not a 404', async () => {
+    const anonymous = new Client(h.app);
+    const response = await anonymous.get('/');
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { service: string; status: string; health: string };
+    expect(body.service).toBe('printy-api');
+    expect(body.status).toBe('ok');
+    expect(body.health).toBe('/api/health');
+  });
+
+  it('still 404s an unexpected path', async () => {
+    const anonymous = new Client(h.app);
+    const response = await anonymous.get('/api/nope');
+    expect(response.statusCode).toBe(404);
+    expect((response.json() as { error: { code: string } }).error.code).toBe('not_found');
+  });
+});
+
 describe('request handling', () => {
   it('answers an unsupported content type with 415, not a server error', async () => {
     const response = await fixture.customer.postRaw(`/api/customer/artwork?orderId=${fixture.orderId}`, Buffer.from('%PDF-1.4'), {

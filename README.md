@@ -86,7 +86,7 @@ a delivery code → customer confirms receipt → operations releases and marks 
 
 ```bash
 yarn typecheck                       # 4 workspaces + scripts
-yarn test                            # 92 tests: 44 domain, 40 API, 6 web, 2 contracts
+yarn test                            # 94 tests: 44 domain, 42 API, 6 web, 2 contracts
 yarn build                           # production web bundle
 yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements
