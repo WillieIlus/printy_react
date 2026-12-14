@@ -75,6 +75,14 @@ only two places with untrusted input.
   switched off only outside production (`PRINTY_AUTH_RATE_LIMIT=off`) because the render
   smoke signs in as four roles per run. Production ignores the switch.
 
+### 4.1a Framing
+
+- JSON, assets and downloads are sent with `X-Frame-Options: DENY`; they are never framed.
+- The HTML document is governed by `Content-Security-Policy: frame-ancestors`, which is
+  `'none'` unless the deployment lists ancestors in `FRAME_ANCESTORS` (a hosted preview
+  needs `*`). The two mechanisms are kept apart deliberately: setting both would let the
+  older `X-Frame-Options` win and silently defeat the allow-list.
+
 ### 4.2 Authorization
 
 - Two checks on every request: **role** (does this audience apply to the caller) and

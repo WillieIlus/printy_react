@@ -38,6 +38,8 @@ export interface Config {
   /** Serve the built web client from this process, so one origin holds the app and the API. */
   readonly serveWeb: boolean;
   readonly webDist: string;
+  /** Sources allowed to frame the HTML document (`frame-ancestors`); empty means none. */
+  readonly frameAncestors: readonly string[];
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
@@ -82,6 +84,12 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     serveWeb: overrides.serveWeb ?? bool(process.env.SERVE_WEB, false),
     // `apps/api/src/env.ts` → `apps/web/dist`, independent of the process working directory.
     webDist: overrides.webDist ?? process.env.PRINTY_WEB_DIST ?? path.resolve(import.meta.dirname, '..', '..', 'web', 'dist'),
+    frameAncestors:
+      overrides.frameAncestors ??
+      (process.env.FRAME_ANCESTORS ?? '')
+        .split(/[\s,]+/)
+        .map((source) => source.trim())
+        .filter(Boolean),
     ...overrides,
   };
 }

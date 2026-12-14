@@ -106,10 +106,18 @@ export async function buildApp(context: AppContext): Promise<FastifyInstance> {
     }
   });
 
-  app.addHook('onSend', async (_request, reply, payload) => {
+  app.addHook('onSend', async (request, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');
-    reply.header('x-frame-options', 'DENY');
     reply.header('referrer-policy', 'same-origin');
+    // The HTML document may need to be framed (a hosted preview, an embedded checkout-style
+    // flow); JSON, assets and downloads may not. Frames are refused unless the deployment
+    // lists its ancestors explicitly, so the default is still DENY.
+    const isDocument = reply.getHeader('content-type')?.toString().startsWith('text/html') ?? false;
+    if (isDocument) {
+      reply.header('content-security-policy', `frame-ancestors ${context.config.frameAncestors.join(' ') || "'none'"}`);
+    } else {
+      reply.header('x-frame-options', 'DENY');
+    }
     return payload;
   });
 

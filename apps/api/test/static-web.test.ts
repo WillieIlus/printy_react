@@ -24,6 +24,24 @@ afterAll(async () => {
   await h.close();
 });
 
+describe('framing policy', () => {
+  it('allows listed ancestors to frame the document', async () => {
+    const dist = mkdtempSync(path.join(tmpdir(), 'printy-web-'));
+    writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>printy shell</title>');
+    const framed = await makeHarness({ serveWeb: true, webDist: dist, frameAncestors: ['https://preview.example.test'] });
+    try {
+      const client = new Client(framed.app);
+      const document = await client.get('/');
+      expect(document.headers['content-security-policy']).toBe('frame-ancestors https://preview.example.test');
+      // Non-document responses stay unframeable whatever the deployment allows.
+      const json = await client.get('/api/health');
+      expect(json.headers['x-frame-options']).toBe('DENY');
+    } finally {
+      await framed.close();
+    }
+  }, 30_000);
+});
+
 describe('single-origin web serving', () => {
   it('serves the app shell at the root', async () => {
     const client = new Client(h.app);
@@ -45,6 +63,17 @@ describe('single-origin web serving', () => {
     const response = await client.get('/assets/app.js');
     expect(response.statusCode).toBe(200);
     expect(response.payload).toContain('printy');
+  });
+
+  it('refuses framing by default, with CSP on the document and XFO on JSON', async () => {
+    const client = new Client(h.app);
+    const document = await client.get('/');
+    expect(document.headers['content-security-policy']).toBe("frame-ancestors 'none'");
+    expect(document.headers['x-frame-options']).toBeUndefined();
+
+    const json = await client.get('/api/health');
+    expect(json.headers['x-frame-options']).toBe('DENY');
+    expect(json.headers['content-security-policy']).toBeUndefined();
   });
 
   it('keeps /api a JSON surface', async () => {

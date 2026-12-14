@@ -72,8 +72,11 @@ is how a single-host deployment serves it — use:
 
 ```bash
 yarn build
-SERVE_WEB=1 yarn dev:api   # app at http://localhost:4000
+FRAME_ANCESTORS='*' SERVE_WEB=1 yarn dev:api   # app at http://localhost:4000
 ```
+
+`FRAME_ANCESTORS` decides which origins may frame the HTML document (`frame-ancestors`);
+it is empty — nobody — by default, so a hosted preview needs it set.
 
 **Demo accounts** — password `PrintyDemo2024!`
 
@@ -94,7 +97,7 @@ a delivery code → customer confirms receipt → operations releases and marks 
 
 ```bash
 yarn typecheck                       # 4 workspaces + scripts
-yarn test                            # 98 tests: 44 domain, 46 API, 6 web, 2 contracts
+yarn test                            # 100 tests: 44 domain, 48 API, 6 web, 2 contracts
 yarn build                           # production web bundle
 yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements
