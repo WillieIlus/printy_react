@@ -52,7 +52,7 @@ apps/
 packages/
   domain/     pure business rules (money, pricing, workflow, projection, handover, terms)
   contracts/  shared Zod schemas and money formatting used by both sides
-docs/         01…10: audit, discovery, decisions, architecture, security, performance, validation
+docs/         01…11: audit, discovery, decisions, architecture, security, performance, validation, errors
 scripts/      dev runner, backup, restore
 ```
 
@@ -99,11 +99,12 @@ a delivery code → customer confirms receipt → operations releases and marks 
 
 ```bash
 yarn typecheck                       # 4 workspaces + scripts
-yarn test                            # 102 tests: 44 domain, 50 API, 6 web, 2 contracts
+yarn test                            # 114 tests: 44 domain, 62 API, 6 web, 2 contracts
 yarn build                           # production web bundle
 yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements
 yarn smoke:ui                        # render every page in jsdom against the running API
+yarn catalogue:errors                # regenerate docs/11 from the code
 SERVE_WEB=1 yarn dev:api             # single-origin: the built app and /api on one port
 ```
 
@@ -177,6 +178,7 @@ Each has its consequence stated in `docs/10` §3.
 | [08 Roadmap](docs/08_IMPLEMENTATION_ROADMAP.md) | Slices, gates, status |
 | [09 Security threat model](docs/09_SECURITY_THREAT_MODEL.md) | Threats, controls, residual risk |
 | [10 Parity and validation](docs/10_PARITY_AND_VALIDATION.md) | Capability trace to tests, what is unverified |
+| [11 Error catalogue](docs/11_ERROR_CATALOGUE.md) | Every error code, sorted, with the file that raises it and whether a test pins it |
 
 ## Notes on the original system
 

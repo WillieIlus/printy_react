@@ -136,8 +136,8 @@ exercises it. A capability is `implemented` only where a named, passing test exe
 happy path **and** the failure path; `partial` means the main path works but a listed branch
 does not; `unverified` means built but not provable here.
 
-**Test inventory at this commit** (commands in §5.3): 102 tests, all passing —
-44 domain (vitest), 50 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
+**Test inventory at this commit** (commands in §5.3): 114 tests, all passing —
+44 domain (vitest), 62 API (vitest + Fastify `inject`), 6 web (vitest + jsdom), 2 contracts.
 
 | Cap ID | Actual implementation | Exercising test(s) | Status |
 | --- | --- | --- | --- |
@@ -213,13 +213,14 @@ does not; `unverified` means built but not provable here.
 | Command | Result |
 | --- | --- |
 | `yarn typecheck` | pass — 4 workspaces (`contracts`, `domain`, `api`, `web`) |
-| `yarn test` | pass — 102 tests in 4 packages, 0 failures, ~15 s wall |
+| `yarn test` | pass — 114 tests in 4 packages, 0 failures, ~15 s wall |
 | `yarn build` | pass — `dist/assets/index-*.js` 364.10 KB raw / 103.99 KB gzip; CSS 8.96 KB / 2.78 KB |
 | `yarn workspace @printy/api bench:journey` | 29.0 ms p50 / 31.8 ms p95, 242 statements, 12 timed runs |
 | `yarn workspace @printy/api bench:reads` | 0.38 ms p50 / 0.55 ms p95, 2 statements, 654 B payload, 300 reads |
 | `yarn db:migrate` + `yarn seed` | pass — 26 tables, demo accounts created |
 | `bash scripts/backup.sh /tmp/…` then `bash scripts/restore.sh …` | pass — sha256 verified, restore into a clean directory |
 | `apps/api/test/static-web.test.ts` (single-origin mode, `SERVE_WEB=1`) | pass — shell at `/` and on client-side routes, hashed assets served, `/api` still JSON, framing refused by default and allowed only when listed |
+| `node scripts/error-catalogue.mjs --check` | pass — 64 error codes match `docs/11_ERROR_CATALOGUE.md`; the client-facing ones are pinned by `error-contract.test.ts` |
 | `yarn smoke:ui` (jsdom render of every route, live API) | pass — 19 pages rendered, 0 console errors, ~2 s after the walk-through setup |
 | Live smoke test over real HTTP (API + Vite proxy, cookies + CSRF) | pass — sign-in for all four demo roles, then request → quote → accept → simulated payment → artwork upload/approval → offer → production → dispatch → delivery code → receipt → payout release → mark paid; customer view contains no shop identity |
 

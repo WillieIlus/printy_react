@@ -200,7 +200,9 @@ export function previewQuote(
       feeWaived,
     });
   } catch (error) {
-    if (error instanceof DomainError) throw badRequest(error.message, error.fields);
+    // Keep the domain's own code: the manager UI explains *which* rule failed
+    // (markup_below_floor, client_price_above_cap, …), and a generic bad_request hides that.
+    if (error instanceof DomainError) throw new AppError(400, error.code, error.message, error.fields);
     throw error;
   }
 

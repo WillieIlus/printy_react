@@ -22,10 +22,11 @@
     "seed": "yarn workspace @printy/api seed",
     "bench:journey": "yarn workspace @printy/api bench:journey",
     "bench:reads": "yarn workspace @printy/api bench:reads",
-    "ci": "yarn install --frozen-lockfile && yarn typecheck && yarn test && yarn build",
+    "ci": "yarn install --frozen-lockfile && yarn typecheck && node scripts/error-catalogue.mjs --check && yarn test && yarn build",
     "backup": "bash scripts/backup.sh",
     "restore": "bash scripts/restore.sh",
-    "smoke:ui": "tsx scripts/smoke-ui.tsx"
+    "smoke:ui": "tsx scripts/smoke-ui.tsx",
+    "catalogue:errors": "node scripts/error-catalogue.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
