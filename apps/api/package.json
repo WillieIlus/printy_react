@@ -1,0 +1,33 @@
+{
+  "name": "@printy/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "db:migrate": "tsx src/db/migrate-cli.ts",
+    "db:reset": "tsx src/db/reset-cli.ts",
+    "seed": "tsx src/seed.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "bench:journey": "tsx bench/journey.ts",
+    "bench:reads": "tsx bench/reads.ts",
+    "bench:steps": "tsx bench/steps.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.0.2",
+    "@fastify/multipart": "9.2.1",
+    "@fastify/static": "^11.0.0",
+    "@printy/contracts": "0.1.0",
+    "@printy/domain": "0.1.0",
+    "fastify": "5.6.2",
+    "tsx": "4.20.6",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}
