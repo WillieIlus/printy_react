@@ -105,6 +105,7 @@ yarn bench:journey                   # full journey: wall clock + SQL statements
 yarn bench:reads                     # public quote read: p50/p95 + statements
 yarn smoke:ui                        # render every page in jsdom against the running API
 yarn catalogue:errors                # regenerate docs/11 from the code
+yarn screens:atlas                   # capture every screen as DOM into screenshots/atlas.html
 SERVE_WEB=1 yarn dev:api             # single-origin: the built app and /api on one port
 ```
 

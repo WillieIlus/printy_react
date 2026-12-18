@@ -26,7 +26,8 @@
     "backup": "bash scripts/backup.sh",
     "restore": "bash scripts/restore.sh",
     "smoke:ui": "tsx scripts/smoke-ui.tsx",
-    "catalogue:errors": "node scripts/error-catalogue.mjs"
+    "catalogue:errors": "node scripts/error-catalogue.mjs",
+    "screens:atlas": "node scripts/capture-screens.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
